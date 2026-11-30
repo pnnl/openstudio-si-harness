@@ -36,12 +36,28 @@ def _text(value: str, field: str) -> str:
 
 
 def _destination(path: Path) -> None:
-    if path.is_symlink() or (
-        path.exists() and (not path.is_dir() or any(path.iterdir()))
-    ):
-        raise ValueError(
-            "Destination must be a new or empty directory; existing files are never overwritten."
-        )
+    if not path.is_symlink():
+        if not path.exists():
+            return
+        if path.is_dir():
+            entries = list(path.iterdir())
+            if not entries:
+                return
+            if len(entries) == 1:
+                venv = entries[0]
+                config = venv / "pyvenv.cfg"
+                if (
+                    venv.name == ".venv"
+                    and not venv.is_symlink()
+                    and venv.is_dir()
+                    and not config.is_symlink()
+                    and config.is_file()
+                ):
+                    return
+    raise ValueError(
+        "Destination must be a new or empty directory, or contain only a Python "
+        "virtual environment at .venv; existing files are never overwritten."
+    )
 
 
 def _render(resource: str, values: dict) -> str:

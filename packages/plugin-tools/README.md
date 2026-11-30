@@ -92,9 +92,12 @@ project; it does not modify an existing project. The command supplies
 individual ownership defaults and accepts `--name`, `--owner`, `--organization`,
 `--maintainer`, `--contact`, `--description` and `--version`. It requires a valid
 third-party `--id`, supports `--dry-run` without creating the destination or its
-parents, and refuses existing files and symlinks. Generation validates in a
-temporary directory and publishes into a new or empty target. It never creates
-a Git repository or requests account access.
+parents. Generation validates in a temporary directory, then populates a new or
+empty directory. Starting in 0.5.2, it can also populate a directory containing
+only a Python virtual environment at `.venv`. It preserves the environment and
+rejects other existing entries. The 0.5.1 release requires a new or empty
+destination. It never creates a Git
+repository or requests account access.
 
 The project includes a manifest, routing skill, explicitly selected license,
 AGENTS.md, CLAUDE.md, draft evaluation assets, manual CI-configuration stubs,

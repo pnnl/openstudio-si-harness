@@ -1,12 +1,12 @@
 # OpenStudio SI Harness
 
-Release preparation: **0.5.1**, with optional plugin development/evaluation tools
+Release preparation: **0.5.2**, with optional plugin development/evaluation tools
 and independently versioned specialist plugins.
 
 OpenStudio SI Harness packages a local MCP runtime, host adapters, skills,
 knowledge, and workflow-state tools for SI-assisted building-energy modeling.
 
-The SI rename began at **0.4.2**. Release **0.5.1** retains MCP plugin/runtime
+The SI rename began at **0.4.2**. Release **0.5.2** retains MCP plugin/runtime
 contract **6.0** and OpenStudio **3.11.0**. Install the SI runtime and host plugin together.
 See the [release guide](docs/RELEASE.md) for publication and cutover steps.
 

@@ -13,7 +13,7 @@ at or above 0.5.0, and shared CI probes its required commands after installation
 The tooling version and workflow SHA are pinned separately; the command probe
 catches incompatible pairs.
 
-Current release preparation targets **0.5.0** with MCP interface contract **6.0**.
+Current release preparation targets **0.5.2** with MCP interface contract **6.0**.
 The OpenStudio Python SDK and bundled modeling scripts remain pinned to **3.11.0**.
 This version update prepares local metadata and exports; publishing packages,
 tags and the generated marketplace repository are separate release steps.
@@ -35,7 +35,7 @@ Both SDK bundles copy shared files from the same canonical sources. The
 paired export test checks that the shared copies hash identically.
 
 After merging the generated marketplace PR, tag the marketplace commit as
-`openstudio-si--v0.5.0` so Claude Code can resolve the HVAC dependency to that
+`openstudio-si--v0.5.2` so Claude Code can resolve the HVAC dependency to that
 core release. The release tag belongs in the marketplace repository.
 [Claude Code dependency release tags](https://code.claude.com/docs/en/plugins/dependencies#release-a-plugin-that-others-depend-on)
 
@@ -47,7 +47,7 @@ core release. The release tag belongs in the marketplace repository.
    python -m pip index versions openstudio-si
    ```
 
-   Keep the registered package name. The target release is `0.5.0`; if that
+   Keep the registered package name. The target release is `0.5.2`; if that
    version is already published, prepare a new version consistently before upload.
 
 2. Create accounts and API tokens:
