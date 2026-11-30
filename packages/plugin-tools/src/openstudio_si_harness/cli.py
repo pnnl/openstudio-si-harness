@@ -53,7 +53,11 @@ def main(argv=None) -> int:
     initialize = plugin.add_parser(
         "init", help="Generate a local plugin development project."
     )
-    initialize.add_argument("destination", type=Path)
+    initialize.add_argument(
+        "destination",
+        type=Path,
+        help="New or empty project directory, or one containing only a Python .venv.",
+    )
     initialize.add_argument("--id", dest="identity", required=True)
     initialize.add_argument(
         "--license", dest="license_identifier", choices=LICENSES, required=True

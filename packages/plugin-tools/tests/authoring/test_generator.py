@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+import venv
 from importlib.resources import files
 from pathlib import Path
 
@@ -147,7 +148,36 @@ def test_dry_run_has_no_destination_side_effects_and_matches_generation(tmp_path
     assert load_plugin(target / "plugin")["manifest"]["owner"]["id"] == "individual"
 
 
-@pytest.mark.parametrize("collision", ["file", "nonempty", "symlink", "broken-symlink"])
+def test_init_in_current_directory_preserves_virtual_environment(tmp_path, monkeypatch):
+    from openstudio_si_harness.cli import main
+
+    environment = tmp_path / ".venv"
+    venv.create(environment, with_pip=False)
+    config = environment / "pyvenv.cfg"
+    before = config.read_bytes()
+    inode = tmp_path.stat().st_ino
+    monkeypatch.chdir(tmp_path)
+    assert (
+        main(["plugin", "init", ".", "--id", "osm-model-summary", "--license", "MIT"])
+        == 0
+    )
+    assert Path.cwd().stat().st_ino == inode
+    assert config.read_bytes() == before
+    assert load_plugin(Path("plugin"))["manifest"]["id"] == "osm-model-summary"
+
+
+@pytest.mark.parametrize(
+    "collision",
+    [
+        "file",
+        "nonempty",
+        "symlink",
+        "broken-symlink",
+        "venv-and-file",
+        "fake-venv",
+        "venv-symlink",
+    ],
+)
 def test_existing_files_and_symlinks_are_preserved(tmp_path, collision):
     target = tmp_path / "target"
     if collision == "file":
@@ -155,6 +185,19 @@ def test_existing_files_and_symlinks_are_preserved(tmp_path, collision):
     elif collision == "nonempty":
         target.mkdir()
         (target / "keep").write_text("preserve")
+    elif collision in {"venv-and-file", "fake-venv", "venv-symlink"}:
+        target.mkdir()
+        environment = target / ".venv"
+        if collision == "venv-symlink":
+            other = tmp_path / "other"
+            other.mkdir()
+            (other / "pyvenv.cfg").write_text("preserve")
+            environment.symlink_to(other, target_is_directory=True)
+        else:
+            environment.mkdir()
+            if collision == "venv-and-file":
+                (environment / "pyvenv.cfg").write_text("preserve")
+                (target / "keep").write_text("preserve")
     else:
         other = tmp_path / "other"
         if collision == "symlink":
@@ -166,6 +209,9 @@ def test_existing_files_and_symlinks_are_preserved(tmp_path, collision):
         assert target.read_text() == "preserve"
     elif collision == "nonempty":
         assert (target / "keep").read_text() == "preserve"
+    elif collision in {"venv-and-file", "fake-venv", "venv-symlink"}:
+        assert (target / ".venv").is_dir()
+        assert not (target / "plugin").exists()
     else:
         assert target.is_symlink()
 

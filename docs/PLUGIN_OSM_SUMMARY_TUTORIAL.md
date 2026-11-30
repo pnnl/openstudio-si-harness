@@ -5,36 +5,41 @@ It reads an OSM and reports stories, spaces, thermal zones, air/plant loops and
 zone HVAC counts. It never saves the model, sizes equipment, simulates or claims
 code compliance. No core-plugin installation or weather file is required.
 
-## 1. Bootstrap tools, then create the project environment
+## 1. Create the project and its virtual environment
 
-Run from the directory that will hold the new repository. First create a throwaway
-bootstrap environment at `/tmp/osm-summary-tools`. After generating the project,
-create its development environment at `osm-model-summary/.venv`:
+Run these commands from the parent directory. Use Python 3.10 or newer with a
+compatible OpenStudio SDK 3.11.0 wheel.
 
 ```bash
-python3.13 -m venv /tmp/osm-summary-tools
-/tmp/osm-summary-tools/bin/python -m pip install "openstudio-si[plugin-dev]==0.5.0"
-/tmp/osm-summary-tools/bin/openstudio-si plugin init ./osm-model-summary \
-  --id osm-model-summary --name "OSM Model Summary" \
-  --description "Read-only OSM inventory with evidence" \
-  --owner my-lab --organization "My Laboratory" \
-  --maintainer "Your Name" --license MIT
+mkdir osm-model-summary
 cd osm-model-summary
-python3.13 -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install "openstudio-si[plugin-dev]==0.5.0"
+python -m pip install 'openstudio-si[plugin-dev]==0.5.2'
 ```
 
-The named bootstrap environment keeps tooling out of the parent folder's `.venv`.
-If the CLI is already available you can skip that bootstrap and invoke it directly.
-The new project's environment remains inside its own repository. Select your
-organization's approved license/holder.
-The commands pin published 0.5.0 for authoring. After 0.5.1 is available on PyPI,
-these installs can use `"openstudio-si[plugin-dev]>=0.5.1"`.
-The base installation includes OpenStudio SDK 3.11.0; no OpenStudio CLI or MCP is
-needed for this read-only plugin. Do not publish this demonstration as a second
-`openstudio-si` PyPI package.
+Starting in OpenStudio SI 0.5.2, you can initialize directly from a project
+directory that contains only its `.venv`:
+
+```bash
+openstudio-si plugin init . --id osm-model-summary \
+  --name "OSM Model Summary" --owner my-lab --maintainer "Your Name" --license MIT
+```
+
+Published tooling 0.5.1 still requires a new or empty destination. If you have
+0.5.1, generate into a temporary folder and copy the starter into your project
+without replacing existing files. Both commands use the project's active venv.
+
+```bash
+scaffold="$(mktemp -d)"
+openstudio-si plugin init "$scaffold/project" --id osm-model-summary \
+  --name "OSM Model Summary" --owner my-lab --maintainer "Your Name" --license MIT &&
+cp -Rn "$scaffold/project/." .
+```
+
+Select your organization's owner ID, maintainer and approved license. The
+installation includes OpenStudio SDK 3.11.0. This read-only plugin uses the
+Python SDK directly.
 
 ## 2. Replace the starter skill
 
