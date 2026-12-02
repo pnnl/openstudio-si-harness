@@ -7,7 +7,7 @@ from pathlib import Path
 
 import yaml
 
-from .contracts import check_endpoint, validate
+from .judge import preflight
 from .runner import rejudge, report, run
 
 
@@ -17,15 +17,22 @@ def main(argv=None):
     execute = commands.add_parser(
         "run", help="Run local agent cases and optional advisory judgments."
     )
-    execute.add_argument("--plugin", required=True, type=Path)
-    execute.add_argument("--cases", required=True, type=Path)
+    execute.add_argument("--plugin", type=Path, help="Override the source plugin path.")
+    execute.add_argument("--cases", type=Path, help="Override the case directory.")
     execute.add_argument("--config", required=True, type=Path)
-    execute.add_argument("--output", required=True, type=Path)
+    execute.add_argument(
+        "--output", type=Path, help="Override the run output directory."
+    )
     judge = commands.add_parser(
         "judge", help="Append judgments to an already captured run."
     )
     judge.add_argument("--run", required=True, type=Path)
-    judge.add_argument("--config", required=True, type=Path)
+    judge.add_argument(
+        "--config",
+        required=True,
+        type=Path,
+        help="Run YAML with a judge block, or a standalone judge config.",
+    )
     view = commands.add_parser(
         "report", help="Regenerate reports from captured evidence and judgment history."
     )
@@ -36,9 +43,16 @@ def main(argv=None):
             result = run(args.plugin, args.cases, args.config, args.output)
         elif args.action == "judge":
             value = yaml.safe_load(args.config.read_text())
+            if not isinstance(value, dict):
+                raise ValueError(
+                    "Expected a YAML mapping for evaluation configuration."
+                )
+            if "host" in value and "judge" not in value:
+                raise ValueError(
+                    "Add a judge block to the run configuration before scoring."
+                )
             settings = value.get("judge", value)
-            validate("evaluation-judge-config", settings)
-            check_endpoint(settings)
+            preflight(settings)
             result = rejudge(args.run.resolve(), settings)
         else:
             result = report(args.run.resolve())

@@ -61,15 +61,22 @@ use a supported Python/platform combination (CI uses Linux/Python 3.13).
 
 ## Local agent evaluation with DeepEval
 
-Install `python -m pip install "openstudio-si[eval]"`. Edit the generated
-`eval-run.example.yaml`, select agent/judge models and the DeepEval judge supplier, set credential
-ENVIRONMENT VARIABLES, and save as `eval-run.local.yaml`. Export first, then run:
+Copy the minimal Bedrock example to `eval-run.local.yaml`. Set your AWS region
+and Claude model or inference profile ID in that file. Supply the Bedrock API key
+as `AWS_BEARER_TOKEN_BEDROCK` in your terminal. Keep credential values out of
+YAML. Export the plugin before running the evaluation.
 
 ```bash
-openstudio-si eval run --plugin ./plugin --cases ./plugin/evals/cases \
-  --config ./eval-run.local.yaml --output ./outputs/evals/run-001
+cp eval-run.example.yaml eval-run.local.yaml
+# Edit the model and region before running.
+openstudio-si plugin export ./plugin --host claude --output ./dist/plugin
+openstudio-si eval run --config ./eval-run.local.yaml
 openstudio-si eval report --run ./outputs/evals/run-001
 ```
+
+The run schema describes optional settings including a judge, arms, limits,
+and path overrides. To use a judge, install `openstudio-si[eval]` and add a
+`judge` block to the same YAML. Case files define tasks and expected behavior.
 
 Plugin paths are relative to the config file. Cases and run/result contracts are
 draft 0.1. The first host drivers use API/gateway credentials in isolated state,

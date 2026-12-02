@@ -10,6 +10,7 @@ documentation. Root-level files are kept to operational entry points only:
   servers, SDK evidence, local evaluation and contributor release steps.
 - [Plugin publishing](PLUGIN_PUBLISHING.md): central release polling, enrollment,
   source/host verification, scoped PRs, immutable tags and deployment.
+- [0.5.3 release notes](RELEASE_NOTES_0.5.3.md). Bedrock evaluation and a minimal run configuration.
 - [0.5.2 release notes](RELEASE_NOTES_0.5.2.md). Initialize a plugin inside its project virtual environment.
 - [0.5.1 release notes](RELEASE_NOTES_0.5.1.md): OSM summary tutorial and
   central publishing implementation, with deployment still pending.

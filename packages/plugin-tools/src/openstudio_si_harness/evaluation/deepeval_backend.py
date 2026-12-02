@@ -36,6 +36,21 @@ def build_model(settings, api_key):
     if "temperature" in settings:
         common["temperature"] = settings["temperature"]
     tokens = settings.get("max_output_tokens", 2048)
+    if provider == "bedrock":
+        options = {
+            name: settings[name]
+            for name in ("cost_per_input_token", "cost_per_output_token")
+            if name in settings
+        }
+        generation = {"maxTokens": tokens}
+        if "temperature" in common:
+            generation["temperature"] = common["temperature"]
+        return models.AmazonBedrockModel(
+            model=settings["model"],
+            region=settings["region"],
+            generation_kwargs=generation,
+            **options,
+        )
     if provider == "ollama":
         return models.OllamaModel(
             **common,

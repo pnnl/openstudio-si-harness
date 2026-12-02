@@ -14,7 +14,8 @@
         "anthropic",
         "gemini",
         "ollama",
-        "openai-compatible"
+        "openai-compatible",
+        "bedrock"
       ]
     },
     "model": {
@@ -70,6 +71,18 @@
         }
       },
       "required": []
+    },
+    "region": {
+      "type": "string",
+      "pattern": "^[a-z]{2}(?:-[a-z0-9]+)+-[0-9]+$"
+    },
+    "cost_per_input_token": {
+      "type": "number",
+      "minimum": 0
+    },
+    "cost_per_output_token": {
+      "type": "number",
+      "minimum": 0
     }
   },
   "required": [
@@ -157,6 +170,54 @@
         "not": {
           "required": [
             "base_url"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "provider": {
+            "const": "bedrock"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "region"
+        ],
+        "not": {
+          "required": [
+            "base_url"
+          ]
+        },
+        "dependentRequired": {
+          "cost_per_input_token": [
+            "cost_per_output_token"
+          ],
+          "cost_per_output_token": [
+            "cost_per_input_token"
+          ]
+        }
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "region"
+              ]
+            },
+            {
+              "required": [
+                "cost_per_input_token"
+              ]
+            },
+            {
+              "required": [
+                "cost_per_output_token"
+              ]
+            }
           ]
         }
       }

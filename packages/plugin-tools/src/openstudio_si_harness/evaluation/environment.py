@@ -14,3 +14,16 @@ NETWORK_ENV_NAMES = (
     "REQUESTS_CA_BUNDLE",
     "CURL_CA_BUNDLE",
 )
+
+BEDROCK_KEY = "AWS_BEARER_TOKEN_BEDROCK"
+
+
+def agent_key_name(config):
+    agent = config["agent"]
+    if agent.get("provider") == "bedrock":
+        default = BEDROCK_KEY
+    elif config["host"] == "claude":
+        default = "ANTHROPIC_API_KEY"
+    else:
+        default = "OPENAI_API_KEY"
+    return agent.get("api_key_env", default)

@@ -19,7 +19,7 @@ from .contracts import (
     validate,
     validate_metrics,
 )
-from .environment import NETWORK_ENV_NAMES
+from .environment import BEDROCK_KEY, NETWORK_ENV_NAMES
 from .hosts import process
 
 MAPPING_VERSION = "si-deepeval-mapping/0.2"
@@ -88,6 +88,13 @@ def preflight(settings):
         raise ValueError(
             'Install evaluation support with pip install "openstudio-si[eval]"'
         )
+    if (
+        settings["provider"] == "bedrock"
+        and importlib.util.find_spec("aiobotocore") is None
+    ):
+        raise ValueError(
+            'Install Bedrock judge support with pip install "openstudio-si[eval]"'
+        )
     name = settings.get("api_key_env")
     if name and not os.environ.get(name):
         raise ValueError("Judge credential environment variable is missing: " + name)
@@ -142,7 +149,11 @@ def invoke(settings, request, key, timeout):
         }
     )
     if key:
-        environment["OPENSTUDIO_SI_EVAL_WORKER_KEY"] = key
+        if settings.get("provider") == "bedrock":
+            environment[BEDROCK_KEY] = key
+            environment["AWS_EC2_METADATA_DISABLED"] = "true"
+        else:
+            environment["OPENSTUDIO_SI_EVAL_WORKER_KEY"] = key
     payload = json.dumps({"settings": settings, "request": request})
     with tempfile.TemporaryDirectory(prefix="si-judge-") as cwd:
         environment.update({"HOME": cwd, "XDG_CONFIG_HOME": cwd, "XDG_CACHE_HOME": cwd})

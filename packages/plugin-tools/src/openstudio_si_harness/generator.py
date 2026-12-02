@@ -17,7 +17,7 @@ from .compatibility import semver
 from .manifest import load_plugin
 from .mcp import override_variable
 
-TEMPLATE_VERSION = "0.10"
+TEMPLATE_VERSION = "0.11"
 LICENSES = ("BSD-2-Clause", "BSD-3-Clause", "MIT")
 IDENTIFIER = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 
@@ -258,28 +258,20 @@ def init_project(
                 indent=2,
             )
             + "\n",
-            "eval-run.example.yaml": yaml.safe_dump(
+            "eval-run.example.yaml": (
+                "# Copy to eval-run.local.yaml. Set the model and AWS region for your account.\n"
+                "# Supply AWS_BEARER_TOKEN_BEDROCK in your terminal.\n"
+                "# Optional settings are in evaluation-run.schema.json (including judge).\n"
+            )
+            + yaml.safe_dump(
                 {
                     "schema_version": "0.1",
                     "host": "claude",
                     "plugins": [f"./dist/plugin/claude/{identity}"],
                     "agent": {
-                        "model": "choose-locally",
-                        "api_key_env": "ANTHROPIC_API_KEY",
-                    },
-                    "judge": {
-                        "framework": "deepeval",
-                        "provider": "openai",
-                        "model": "choose-locally",
-                        "api_key_env": "JUDGE_API_KEY",
-                        "max_output_tokens": 2048,
-                        "geval": {"strict_mode": False, "top_logprobs": 5},
-                    },
-                    "repeat": 1,
-                    "limits": {
-                        "case_timeout_seconds": 600,
-                        "judge_timeout_seconds": 120,
-                        "max_sessions": 100,
+                        "provider": "bedrock",
+                        "region": "us-east-1",
+                        "model": "replace-with-your-bedrock-model-or-profile-id",
                     },
                 },
                 sort_keys=False,
