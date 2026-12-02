@@ -3291,7 +3291,7 @@ wheels = [
 
 [[package]]
 name = "openstudio-si"
-version = "0.5.2"
+version = "0.5.3"
 source = { editable = "../" }
 dependencies = [
     { name = "jinja2" },
@@ -3307,6 +3307,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "aiobotocore", marker = "extra == 'eval'", specifier = ">=2.24,<4" },
     { name = "anthropic", marker = "extra == 'eval'", specifier = ">=0.70,<1" },
     { name = "black", marker = "extra == 'dev'", specifier = ">=25.9.0" },
     { name = "build", marker = "extra == 'dev'", specifier = ">=1.2.0" },
@@ -3338,7 +3339,7 @@ provides-extras = ["eval", "plugin-dev", "dev", "standards"]
 
 [[package]]
 name = "openstudio-si-standalone"
-version = "0.5.2"
+version = "0.5.3"
 source = { virtual = "." }
 dependencies = [
     { name = "automa-ai", extra = ["mcp"] },

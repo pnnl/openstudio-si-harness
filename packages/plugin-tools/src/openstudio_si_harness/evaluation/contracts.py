@@ -13,11 +13,15 @@ from jsonschema import Draft202012Validator
 
 def validate(name, value):
     json.dumps(value, allow_nan=False)
+    # Standalone judging uses the same settings contract as the run YAML.
+    schema_name = "evaluation-run" if name == "evaluation-judge-config" else name
     schema = json.loads(
         files("openstudio_si_harness")
-        .joinpath(f"schemas/{name}.schema.json")
+        .joinpath(f"schemas/{schema_name}.schema.json")
         .read_text()
     )
+    if name == "evaluation-judge-config":
+        schema = schema["properties"]["judge"]
     errors = sorted(
         Draft202012Validator(schema).iter_errors(value), key=lambda e: str(e.path)
     )

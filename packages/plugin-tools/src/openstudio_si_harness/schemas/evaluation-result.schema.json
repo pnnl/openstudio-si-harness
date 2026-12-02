@@ -80,10 +80,45 @@
             "read-only",
             "workspace-write"
           ]
+        },
+        "provider": {
+          "enum": [
+            "bedrock"
+          ]
+        },
+        "region": {
+          "type": "string",
+          "pattern": "^[a-z]{2}(?:-[a-z0-9]+)+-[0-9]+$"
         }
       },
       "required": [
         "model"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "provider"
+            ]
+          },
+          "then": {
+            "required": [
+              "region"
+            ],
+            "not": {
+              "required": [
+                "base_url"
+              ]
+            }
+          },
+          "else": {
+            "not": {
+              "required": [
+                "region"
+              ]
+            }
+          }
+        }
       ]
     },
     "plugins": {
@@ -134,12 +169,32 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "code": {"const": "reference_text_match"},
-          "confidence": {"enum": ["low", "medium"]},
-          "locations": {"type": "array", "items": {"type": "string"}, "minItems": 1},
-          "message": {"type": "string"}
+          "code": {
+            "const": "reference_text_match"
+          },
+          "confidence": {
+            "enum": [
+              "low",
+              "medium"
+            ]
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "message": {
+            "type": "string"
+          }
         },
-        "required": ["code", "confidence", "locations", "message"]
+        "required": [
+          "code",
+          "confidence",
+          "locations",
+          "message"
+        ]
       }
     },
     "notes": {
@@ -179,5 +234,27 @@
     "usage",
     "evidence_hashes",
     "judge"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "host": {
+            "const": "codex"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "agent": {
+            "not": {
+              "required": [
+                "provider"
+              ]
+            }
+          }
+        }
+      }
+    }
   ]
 }

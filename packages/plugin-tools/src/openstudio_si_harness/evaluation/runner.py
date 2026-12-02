@@ -24,7 +24,7 @@ from .contracts import (
     safe_name,
     validate,
 )
-from .environment import NETWORK_ENV_NAMES
+from .environment import NETWORK_ENV_NAMES, agent_key_name
 from .hosts import capture, normalize, process
 from .isolation import (
     agent_view,
@@ -299,18 +299,23 @@ def observe(case, legacy, arm, host, normalized, artifacts, session):
 
 
 def run(plugin, cases, config_path, output):
-    source = plugin.resolve()
-    source_info = load_plugin(source)
-    output = output.absolute()
     config = load_config(config_path)
-    redact = redactor(
-        [config["agent"].get("api_key_env"), config.get("judge", {}).get("api_key_env")]
-    )
+    config_root = config_path.resolve().parent
+    paths = config.get("paths", {})
+    source = (plugin or config_root / paths.get("source", "plugin")).resolve()
+    source_info = load_plugin(source)
+    if cases is None:
+        cases = (
+            config_root / paths["cases"]
+            if "cases" in paths
+            else source / source_info["manifest"]["evaluation"]["cases"]
+        )
+    output = (
+        output or config_root / paths.get("output", "outputs/evals/run-001")
+    ).absolute()
+    agent_key = agent_key_name(config)
+    redact = redactor([agent_key, config.get("judge", {}).get("api_key_env")])
     limits = {**DEFAULTS, **config.get("limits", {})}
-    agent_key = config["agent"].get(
-        "api_key_env",
-        "ANTHROPIC_API_KEY" if config["host"] == "claude" else "OPENAI_API_KEY",
-    )
     if not os.environ.get(agent_key):
         raise ValueError(
             "Agent credential environment variable is missing: " + agent_key
@@ -318,7 +323,7 @@ def run(plugin, cases, config_path, output):
     if config.get("judge"):
         preflight(config["judge"])
     records = load_cases(cases.resolve(), source)
-    packages = selected_packages(config, config_path.resolve().parent)
+    packages = selected_packages(config, config_root)
     verify_source_export(source, source_info, packages, config["host"])
     withheld_files = {
         path.resolve().relative_to(source).as_posix()
@@ -367,7 +372,9 @@ def run(plugin, cases, config_path, output):
     if len(tasks) > limits["max_sessions"]:
         raise ValueError("Selected sessions exceed max_sessions.")
     if output.exists() or output.is_symlink():
-        raise ValueError("Run output already exists; use a fresh output directory.")
+        raise ValueError(
+            "Run output already exists. Choose a fresh directory with paths.output or --output."
+        )
     if output.resolve().is_relative_to(source):
         raise ValueError("Evaluation output must be outside plugin source.")
     output.mkdir(parents=True, mode=0o700)

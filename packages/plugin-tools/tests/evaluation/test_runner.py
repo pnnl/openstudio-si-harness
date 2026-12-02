@@ -678,7 +678,10 @@ def test_generated_eval_config_uses_project_paths_and_is_valid(tmp_path):
     path = project / "eval-run.example.yaml"
     value = load_config(path)
     assert value["plugins"] == ["./dist/plugin/claude/eval-template"]
-    assert value["judge"]["api_key_env"] == "JUDGE_API_KEY"
+    assert set(value) == {"schema_version", "host", "plugins", "agent"}
+    assert value["host"] == "claude"
+    assert set(value["agent"]) == {"provider", "region", "model"}
+    assert value["agent"]["provider"] == "bedrock"
     assert not (project / "plugin/evals/run.example.yaml").exists()
 
 

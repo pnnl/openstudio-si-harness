@@ -279,13 +279,14 @@ their presence in a release is separate from that holdout. Removing `evals` from
 `package.include` omits the fixture, but case files are still selected by the
 current export contract. Keep shipped evaluation resources small.
 
-For local agent/judge evaluation, install `[eval]`, copy `eval-run.example.yaml`
-to an ignored local config, select models/credentials and edit exported plugin
-paths. Claude needs `allowed_tools: [Read, Glob, Grep, Skill, Bash]` to execute the
-bundled script; select a Python environment reachable in the configured agent
-runtime. Codex's read-only mode is sufficient. Follow PLUGIN_EVALUATION.md for
-explicit environment forwarding. Scores are advisory; do not put model keys or
-LLM runs in release CI.
+For local agent evaluation with a development build that supports Bedrock, copy
+`eval-run.example.yaml` to `eval-run.local.yaml`. Choose your Bedrock model and
+AWS region, supply the API key as `AWS_BEARER_TOKEN_BEDROCK` in the active
+terminal, and add `allowed_tools: [Read, Glob, Grep, Skill, Bash]` under
+`agent` so Claude can run the bundled script. Keep the project environment
+active and export before running. An optional `judge` block goes in the same
+YAML. See [the evaluation guide](PLUGIN_EVALUATION.md#first-run-with-amazon-bedrock)
+for the minimal example and schema.
 
 ## 6. Validate, export and load both hosts
 
@@ -304,8 +305,7 @@ of the fixture. A metadata-ready export is not evidence that the host enabled it
 Repeat exports into a fresh output directory. To run agent evaluation:
 
 ```bash
-openstudio-si eval run --plugin ./plugin --cases ./plugin/evals/cases \
-  --config ./eval-run.local.yaml --output ./outputs/evals/run-001
+openstudio-si eval run --config ./eval-run.local.yaml
 openstudio-si eval report --run ./outputs/evals/run-001
 ```
 

@@ -12,7 +12,7 @@ import time
 
 from ..mcp import override_variable
 from ..process import process
-from .environment import NETWORK_ENV_NAMES
+from .environment import BEDROCK_KEY, NETWORK_ENV_NAMES, agent_key_name
 
 
 def events(raw):
@@ -200,10 +200,10 @@ def capture(config, workspace, packages, session, timeout):
     command = shutil.which(agent.get("command", host))
     if not command:
         raise ValueError(f'Host command not found: {agent.get("command",host)}')
-    key_name = agent.get(
-        "api_key_env", "ANTHROPIC_API_KEY" if host == "claude" else "OPENAI_API_KEY"
-    )
-    if not os.environ.get(key_name):
+    key_name = agent_key_name(config)
+    credential = os.environ.get(key_name)
+    bedrock = agent.get("provider") == "bedrock"
+    if not credential:
         raise ValueError(
             f"Agent credential environment variable is missing: {key_name}"
         )
@@ -221,7 +221,8 @@ def capture(config, workspace, packages, session, timeout):
     overrides = set()
     inherited.update(name for name in os.environ if name.startswith("LC_"))
     inherited.update(agent.get("env", []))
-    inherited.add(key_name)
+    if not bedrock:
+        inherited.add(key_name)
     for package in packages:
         file = package / ".mcp.json"
         if file.exists():
@@ -249,6 +250,42 @@ def capture(config, workspace, packages, session, timeout):
             DISABLE_TELEMETRY="1",
             DISABLE_ERROR_REPORTING="1",
         )
+        if bedrock:
+            # Explicit MCP variables and Claude model overrides can coexist with
+            # the agent's transport. Reject incompatible shared settings by name.
+            fixed = dict(
+                CLAUDE_CODE_USE_BEDROCK="1",
+                AWS_REGION=agent["region"],
+                AWS_DEFAULT_REGION=agent["region"],
+                AWS_EC2_METADATA_DISABLED="true",
+                AWS_IGNORE_CONFIGURED_ENDPOINT_URLS="true",
+                **{BEDROCK_KEY: credential},
+            )
+            blocked = {
+                "ANTHROPIC_API_KEY",
+                "ANTHROPIC_AUTH_TOKEN",
+                "ANTHROPIC_BASE_URL",
+                "ANTHROPIC_BEDROCK_BASE_URL",
+                "ANTHROPIC_CUSTOM_HEADERS",
+                "AWS_ENDPOINT_URL",
+                "AWS_ENDPOINT_URL_BEDROCK_RUNTIME",
+                "CLAUDE_CODE_SKIP_BEDROCK_AUTH",
+                "CLAUDE_CODE_USE_BEDROCK_MANTLE",
+                "CLAUDE_CODE_USE_VERTEX",
+                "CLAUDE_CODE_USE_FOUNDRY",
+            }
+            conflicts = sorted(
+                name
+                for name in env
+                if name in blocked or (name in fixed and env[name] != fixed[name])
+            )
+            if conflicts:
+                raise ValueError(
+                    "Bedrock agent settings conflict with shared environment variables: "
+                    + ", ".join(conflicts)
+                    + ". Remove them from agent.env or use separate variables in the MCP server configuration."
+                )
+            env.update(fixed)
     # Version/setup commands use the same restricted environment as execution.
     version = process([command, "--version"], workspace, env, min(15, timeout), 10000)
     if "host_interrupted" in version["gaps"]:
@@ -258,15 +295,18 @@ def capture(config, workspace, packages, session, timeout):
     inventory = None
     if host == "claude":
         env["CLAUDE_CONFIG_DIR"] = str(home)
-        env["ANTHROPIC_API_KEY"] = env[key_name]
-        env["ANTHROPIC_BASE_URL"] = agent.get("base_url", "https://api.anthropic.com")
-        for name in (
-            "ANTHROPIC_AUTH_TOKEN",
-            "CLAUDE_CODE_USE_BEDROCK",
-            "CLAUDE_CODE_USE_VERTEX",
-            "CLAUDE_CODE_USE_FOUNDRY",
-        ):
-            env.pop(name, None)
+        if not bedrock:
+            env["ANTHROPIC_API_KEY"] = credential
+            env["ANTHROPIC_BASE_URL"] = agent.get(
+                "base_url", "https://api.anthropic.com"
+            )
+            for name in (
+                "ANTHROPIC_AUTH_TOKEN",
+                "CLAUDE_CODE_USE_BEDROCK",
+                "CLAUDE_CODE_USE_VERTEX",
+                "CLAUDE_CODE_USE_FOUNDRY",
+            ):
+                env.pop(name, None)
         mcp = {}
         for package in packages:
             file = package / ".mcp.json"

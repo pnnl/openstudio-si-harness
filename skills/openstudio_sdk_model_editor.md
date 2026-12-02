@@ -2,7 +2,7 @@
 name: openstudio_sdk_model_editor
 description: Route local OSM inspection and edits to bundled SDK skills, or guide bespoke SDK scripts when no bundled operation applies.
 metadata:
-  version: 0.5.2
+  version: 0.5.3
   output_format: markdown_with_json_summary
 ---
 
