@@ -234,7 +234,9 @@ project structure is stabilized.
 
 4. Add cross-platform runtime setup through uv.
 
-   Marketplace exports no longer bundle installer scripts. The setup skills run
+   Marketplace exports no longer bundle installer scripts; the only setup
+   script is the disk-only `doctor_runtime.py --core-metadata` helper used by
+   specialist plugins. The setup skills run
    `uvx ... openstudio-si install-runtime` and `doctor` against the exact
    runtime release pinned in `.mcp.json`. Setup validates prerequisites, asks
    before preparing the runtime, initializes runtime storage, supports internal

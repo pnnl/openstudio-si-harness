@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 import shlex
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -16,6 +18,7 @@ from adapters.runtime_helpers import (
     mcp_launcher_source,
     offline_guidance,
     prepare_runtime_guidance,
+    render_doctor_runtime_script,
     runtime_doctor_command,
     runtime_uvx_args,
     runtime_uvx_command,
@@ -282,3 +285,81 @@ def test_doctor_warns_when_sdk_is_newer_than_native_cli(
     if mismatch:
         assert mismatch[0]["severity"] == "warning"
         assert "3.11" in mismatch[0]["remediation"]
+
+
+@pytest.mark.parametrize("host", ["claude", "codex"])
+def test_core_metadata_works_without_runtime(tmp_path, host):
+    core = tmp_path / "core"
+    manifest = core / f".{host}-plugin/plugin.json"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text(
+        json.dumps({"name": "openstudio-si", "version": package_version()})
+    )
+    config = core / ".mcp.json"
+    environment = {
+        "OPENSTUDIO_SI_PLUGIN_VERSION": package_version(),
+        "OPENSTUDIO_SI_PLUGIN_CONTRACT_VERSION": PLUGIN_CONTRACT_VERSION,
+    }
+    config.write_text(
+        json.dumps({"mcpServers": {"openstudio_si": {"env": environment}}})
+    )
+    helper = core / "skills/setup-openstudio-si/scripts/doctor_runtime.py"
+    helper.parent.mkdir(parents=True)
+    helper.write_text(render_doctor_runtime_script())
+    command = [sys.executable, "-I", "-S", str(helper), "--core-metadata"]
+    result = subprocess.run(command, env={"PATH": ""}, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == {
+        "ok": True,
+        "plugin_version": package_version(),
+        "plugin_contract_version": PLUGIN_CONTRACT_VERSION,
+    }
+
+    environment["OPENSTUDIO_SI_PLUGIN_CONTRACT_VERSION"] = "999.0"
+    config.write_text(
+        json.dumps({"mcpServers": {"openstudio_si": {"env": environment}}})
+    )
+    result = subprocess.run(command, env={"PATH": ""}, capture_output=True, text=True)
+    assert result.returncode == 2, result.stderr
+    assert not json.loads(result.stdout)["ok"]
+
+
+def test_hvac_export_refuses_an_incompatible_core(tmp_path, monkeypatch):
+    from adapters import hvac_plugin
+
+    monkeypatch.setattr(hvac_plugin, "package_version", lambda: "0.6.0")
+    with pytest.raises(ValueError, match="outside the HVAC dependency range"):
+        hvac_plugin.export_hvac_plugin(
+            tmp_path,
+            tmp_path / "hvac",
+            "claude",
+            render_skill=lambda *_: "",
+            copy_reference=lambda *_: None,
+            dry_run=True,
+        )
+    assert not (tmp_path / "hvac").exists()
+
+
+def test_hvac_forwarders_cover_split_release_hotfixes(tmp_path, monkeypatch):
+    from adapters import hvac_plugin
+
+    monkeypatch.setattr(hvac_plugin, "package_version", lambda: "0.5.1+hotfix")
+    assert len(hvac_plugin.hvac_forwarders(tmp_path)) == 25
+    monkeypatch.setattr(hvac_plugin, "package_version", lambda: "0.6.0")
+    assert hvac_plugin.hvac_forwarders(tmp_path) == {}
+
+
+def test_hvac_release_version_precedence():
+    from harness.plugins import semver_precedence
+
+    assert semver_precedence("0.1.0-rc.2+build.9") < semver_precedence("0.1.0-rc.10")
+    assert semver_precedence("0.1.0-rc.10") < semver_precedence("0.1.0")
+    assert semver_precedence("0.1.0+build.10") == semver_precedence("0.1.0")
+
+
+def test_hvac_core_ranges_use_npm_prerelease_rules():
+    from harness.plugins import supports_hvac_core
+
+    assert supports_hvac_core("0.4.3+build.2", "0.4.3", "0.5.0")
+    assert not supports_hvac_core("0.5.0-rc.1", "0.4.3", "0.5.0")
+    assert not supports_hvac_core("invalid", "0.4.3", "0.5.0")

@@ -180,3 +180,103 @@ def offline_guidance(host: str) -> str:
         "package mirror can set `UV_DEFAULT_INDEX` in the environment that launches "
         f"{host}. Do not edit `.mcp.json` for this.\n"
     )
+
+
+def write_runtime_doctor(directory: Path) -> None:
+    """Write the core plugin's disk-only metadata helper.
+
+    Specialist plugins such as HVAC Modeler run this with host Python to check the
+    core plugin before the runtime exists; runtime readiness itself comes from
+    `runtime_doctor_command`.
+    """
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "doctor_runtime.py").write_text(
+        render_doctor_runtime_script(), encoding="utf-8"
+    )
+
+
+def render_doctor_runtime_script() -> str:
+    """Render the standard-library helper that reads core plugin metadata from disk."""
+    return '''"""Read the OpenStudio SI core plugin's version and contract from disk.
+
+This helper never starts the runtime or an MCP server, so specialist plugins can
+check the core plugin before the runtime is prepared. Check runtime readiness with
+the doctor command in the doctor-openstudio-si skill.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+PLUGIN_VERSION = "__OPENSTUDIO_SI_PLUGIN_VERSION__"
+PLUGIN_CONTRACT_VERSION = "__OPENSTUDIO_SI_PLUGIN_CONTRACT_VERSION__"
+
+
+def core_metadata() -> dict[str, object]:
+    """Read the colocated host manifest and MCP declaration without starting a service."""
+    core = Path(__file__).resolve().parents[3]
+    try:
+        manifest_path = next(
+            core / f".{host}-plugin" / "plugin.json"
+            for host in ("claude", "codex")
+            if (core / f".{host}-plugin" / "plugin.json").is_file()
+        )
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        config = json.loads((core / ".mcp.json").read_text(encoding="utf-8"))
+        metadata = config["mcpServers"]["openstudio_si"]["env"]
+        version = metadata["OPENSTUDIO_SI_PLUGIN_VERSION"]
+        contract = metadata["OPENSTUDIO_SI_PLUGIN_CONTRACT_VERSION"]
+        if (
+            manifest["name"] != "openstudio-si"
+            or version != manifest["version"]
+            or version != PLUGIN_VERSION
+            or contract != PLUGIN_CONTRACT_VERSION
+        ):
+            raise ValueError("Core plugin manifest, MCP declaration, and doctor disagree.")
+    except StopIteration:
+        return {"ok": False, "error": "Core host plugin manifest is missing."}
+    except (OSError, KeyError, TypeError, ValueError) as exc:
+        return {"ok": False, "error": str(exc)}
+    return {"ok": True, "plugin_version": version, "plugin_contract_version": contract}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Read OpenStudio SI core plugin metadata from disk."
+    )
+    parser.add_argument(
+        "--core-metadata",
+        action="store_true",
+        help="Report the core plugin version and MCP contract (the only mode).",
+    )
+    parser.parse_args()
+    payload = core_metadata()
+    print(json.dumps(payload, indent=2))
+    return 0 if payload["ok"] else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+'''.replace("__OPENSTUDIO_SI_PLUGIN_VERSION__", package_version()).replace(
+        "__OPENSTUDIO_SI_PLUGIN_CONTRACT_VERSION__", PLUGIN_CONTRACT_VERSION
+    )
+
+
+def hvac_doctor_guidance(core_metadata_helper: str) -> str:
+    """Doctor-skill text for reporting core and HVAC Modeler plugin readiness.
+
+    `core_metadata_helper` is how the host's skill text locates the setup skill's
+    `doctor_runtime.py`.
+    """
+    return (
+        "If the current host exposes `hvac-modeler`, append `--plugin-dir` with the "
+        "root containing its `skills/` directory to the doctor command. Report each "
+        "entry in the doctor's `plugins`, including its description, status, and "
+        "diagnostic message. A directory path checks package files and runtime "
+        "compatibility; use this session's available skills to confirm that the host "
+        "loaded the plugin. For local HVAC work when the runtime is unavailable, run "
+        f"{core_metadata_helper} with host Python and `--core-metadata`, then run the "
+        "selected capability's local preflight.\n"
+    )

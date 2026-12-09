@@ -219,11 +219,19 @@ Claude Code marketplace exports place setup as Claude-native skills:
 skills/
   setup-openstudio-si/
     SKILL.md
+    scripts/
+      doctor_runtime.py
   doctor-openstudio-si/
     SKILL.md
   repair-openstudio-si/
     SKILL.md
 ```
+
+`doctor_runtime.py` is a standard-library helper, written in every runtime mode,
+whose only job is `--core-metadata`: it reads the core plugin's manifest and
+`.mcp.json` contract metadata from disk with host Python, without the runtime.
+Specialist plugins such as HVAC Modeler use it as their core preflight. Runtime
+readiness comes from the pinned `uvx` doctor command, not from this helper.
 
 Codex marketplace exports expose the same setup skills. Do not export root
 `commands/` or `installers/` folders for Codex.

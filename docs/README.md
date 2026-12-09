@@ -6,6 +6,26 @@ documentation. Root-level files are kept to operational entry points only:
 
 ## Current Docs
 
+- [OSM summary plugin tutorial](PLUGIN_OSM_SUMMARY_TUTORIAL.md): one skill, zero MCP
+  servers, SDK evidence, local evaluation and contributor release steps.
+- [Plugin publishing](PLUGIN_PUBLISHING.md): central release polling, enrollment,
+  source/host verification, scoped PRs, immutable tags and deployment.
+- [0.5.3 release notes](RELEASE_NOTES_0.5.3.md). Bedrock evaluation and a minimal run configuration.
+- [0.5.2 release notes](RELEASE_NOTES_0.5.2.md). Initialize a plugin inside its project virtual environment.
+- [0.5.1 release notes](RELEASE_NOTES_0.5.1.md): OSM summary tutorial and
+  central publishing implementation, with deployment still pending.
+
+- [0.5.0 release notes](RELEASE_NOTES_0.5.0.md): core/HVAC separation, contributor
+  tools, local evaluation, readiness checks, upgrade guidance and release limits.
+
+- [Plugin readiness](PLUGIN_READINESS.md): draft metadata doctor, capability and
+  dependency evidence, explicit selected-runtime profiles/probes, status semantics,
+  and remaining MCP/BESD work.
+
+- [Plugin development refactor plan](PLUGIN_DEVELOPMENT_REFACTOR_PLAN.md): ownership,
+  contributor tooling, evaluation/readiness contracts, implementation summary and
+  remaining marketplace/BESD work.
+
 - [SDK integration and review summary](SDK_INTEGRATION_SUMMARY.md): consolidated
   A–D contracts, completed review fixes, native evidence, reproduction commands
   and the next equipment checkpoint.
@@ -33,3 +53,5 @@ The active blackboard schemas live under `blackboard/schemas/` and are exported
 by the Claude and Codex adapters. The old root-level `blackboard_schema.json`
 was removed because it described an earlier session-level schema and was not
 used by runtime code or package exports.
+
+- [Local plugin evaluation](PLUGIN_EVALUATION.md): step-C commands, evidence, model adapters and limits.
