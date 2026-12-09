@@ -69,7 +69,6 @@ def resource_exports_for_host(
             "setup-openstudio-si": [
                 "SKILL.md",
                 "scripts/doctor_runtime.py",
-                "scripts/install_runtime.py",
             ],
             "doctor-openstudio-si": ["SKILL.md"],
             "repair-openstudio-si": ["SKILL.md"],
