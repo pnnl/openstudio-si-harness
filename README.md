@@ -319,14 +319,17 @@ namespaced skills. In Codex, select the same skill name from HVAC Modeler.
 Keep saved sessions and recheck any saved plan before applying. Load
 `hvac-modeler` for an HVAC task, or ask the agent which plugins are ready.
 `openstudio-si doctor --json` lists each known plugin and its description.
-Run the host plugin's doctor helper for a check that includes its contract.
-For an active HVAC installation, pass its plugin root to the helper with
+Run the core plugin's doctor skill for a check that includes its contract; it
+runs the pinned `uvx` doctor command with the plugin's version and contract.
+For an active HVAC installation, append its plugin root to that command with
 `--plugin-dir <path-containing-skills-and-sdk>`. The check verifies the
 package, the core contract, and the OpenStudio CLI version. The host's skill
 list establishes whether the plugin is enabled in that session. Doctor reports a cached
 package as `cached_unverified` until the active host supplies its skill path.
-For local topology inspection and bundled SDK edits, the helper's
-`--core-metadata` mode reads the active core's manifest and contract from disk.
+For local topology inspection and bundled SDK edits, the core's
+`skills/setup-openstudio-si/scripts/doctor_runtime.py --core-metadata` helper
+reads the active core's manifest and contract from disk with host Python,
+without the runtime.
 Each selected capability still performs its own OpenStudio preflight.
 Use the connected core runtime for simulation and results.
 
@@ -419,7 +422,8 @@ For development exports from this checkout, use `.venv/bin/openstudio-si`
 code. An older pipx-installed command can combine older generated setup/helpers
 with this checkout's skill files; `--workspace-root` selects assets, not the
 installed exporter code. Both exports configure PNNL as `openstudio_si` launching
-`openstudio-si-mcp`; NLR setup uses `openstudio-mcp`. PNNL workflow records use
+`openstudio-si-mcp` (through a pinned `uvx` spec in marketplace mode); NLR setup
+uses `openstudio-mcp`. PNNL workflow records use
 `nlr_openstudio` as their stable provider identifier, separate from the host
 connection name.
 
